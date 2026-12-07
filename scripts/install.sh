@@ -32,16 +32,17 @@ while [[ $# -gt 0 ]]; do
       DRY_RUN=true
       shift
       ;;
-    --hq-dir)
-      HQ_DIR="$2"
-      shift 2
-      ;;
-    --claude-dir)
-      CLAUDE_DIR="$2"
-      shift 2
-      ;;
-    --obsidian-dir)
-      OBSIDIAN_DIR="$2"
+    --hq-dir|--claude-dir|--obsidian-dir)
+      if [[ -z "${2:-}" || "$2" == -* ]]; then
+        printf 'Error: %s requires a non-empty path.\n' "$1" >&2
+        usage >&2
+        exit 1
+      fi
+      case "$1" in
+        --hq-dir) HQ_DIR="$2" ;;
+        --claude-dir) CLAUDE_DIR="$2" ;;
+        --obsidian-dir) OBSIDIAN_DIR="$2" ;;
+      esac
       shift 2
       ;;
     -h|--help)
@@ -59,7 +60,7 @@ done
 copy_if_missing() {
   local src="$1"
   local dst="$2"
-  if [[ -e "$dst" ]]; then
+  if [[ -e "$dst" || -L "$dst" ]]; then
     echo "SKIP (exists): $dst"
     return 0
   fi
